@@ -1,11 +1,16 @@
 import { BadRequestException, ConflictException, ForbiddenException, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js';
+import { DatabaseSchemaNotReadyException } from './database-schema.exception';
 
 const logger = new Logger('Database');
 
 export function dbResult<T>(result: { data: unknown; error: PostgrestError | null }): T {
   if (result.error) {
     const code = result.error.code ?? '';
+    if (['PGRST202','PGRST204','PGRST205','42703','42P01','42883'].includes(code)) {
+      logger.error({ code, category:'schema_not_ready' });
+      throw new DatabaseSchemaNotReadyException();
+    }
     if (code === '42501') {
       logger.warn({ code, message: result.error.message, details: result.error.details, hint: result.error.hint });
       throw new ForbiddenException('Anda tidak memiliki izin untuk tindakan ini.');

@@ -1,7 +1,7 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query, Req, UseGuards, ForbiddenException } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AuthGuard, type AuthRequest } from '../auth/auth.guard';
-import { dbResult } from '../common/database';
+import { dbResult, requireEvent } from '../common/database';
 import { PaginationDto, pageRange } from '../common/pagination.dto';
 import { InvitationDto, OrganizationDto } from './organizations.dto';
 
@@ -25,7 +25,10 @@ export class OrganizationsController {
   @Post('organizations/:id/invitations')
   async invite(@Req() request: AuthRequest, @Param('id', ParseUUIDPipe) id: string, @Body() body: InvitationDto) {
     const owner = dbResult<{ role: string } | null>(await request.db.from('organization_members').select('role').eq('organization_id', id).eq('user_id', request.user.id).maybeSingle());
-    if (owner?.role !== 'owner') throw new ForbiddenException('Hanya pemilik organisasi dapat mengundang anggota.');
+    if (owner?.role !== 'owner') {
+      if (!body.event_id) throw new ForbiddenException('Hanya pemilik organisasi dapat mengundang anggota organisasi.');
+      await requireEvent(request.db,body.event_id,'manage');
+    }
     return dbResult(await request.db.from('invitations').insert({ ...body, email: body.email.toLowerCase(), organization_id: id }).select('*').single());
   }
   @Get('invitations')

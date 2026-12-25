@@ -38,8 +38,9 @@ server-side PDF generator yet.
 - PRD section 5 allows explicitly authorized preparation/teardown outside event bounds,
   while SKILL.md requires every activity inside bounds. The current engine and database
   trigger enforce strict boundaries; the exception model is still deferred.
-- Basic rescheduling (PRD P1 but listed in MVP P0) is not implemented yet. The API/UI allow
-  manual edits and regenerating previews; no silent schedule change is allowed.
+- Delay rescheduling and preparation-task automation are implemented with explicit
+  previews/approval. See AUTOMATION.md. Hosted migrations and cron activation remain
+  dependent on an authorized Supabase connection.
 - Event duplication is limited to organization owners because creating events currently
   requires the owner role under RLS. Sessions and expenses are not copied.
 - Documents/Storage, realtime synchronization, push notifications, notification preferences,

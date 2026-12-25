@@ -5,12 +5,13 @@
   "workspaces": ["apps/web", "apps/api", "packages/api-contracts"],
   "engines": { "node": ">=22.13.0" },
   "scripts": {
+    "db:automation-upgrade": "node scripts/build-automation-upgrade.mjs",
     "dev:web": "npm run dev --workspace=@wedding/web",
     "dev:api": "npm run dev --workspace=@wedding/api",
     "build": "npm run build --workspace=@wedding/api && npm run build --workspace=@wedding/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint . --max-warnings=0",
-    "test": "npm run test --workspace=@wedding/api && node --test tests/database.test.mjs"
+    "test": "npm run test --workspace=@wedding/api && node --test tests/*.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0",

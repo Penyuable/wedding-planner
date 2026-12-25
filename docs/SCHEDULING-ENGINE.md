@@ -16,7 +16,7 @@ used by the API and the web Penjadwalan tab.
 8. Validate the result: boundaries, duration, fixed time, dependencies, availability,
    PIC/vendor/resource overlaps, and unscheduled required activities.
 9. Return `items`, `conflicts`, `warnings`, `unscheduled`, `valid`, `total_minutes`, and
-   `algorithm_version: deterministic-v1`.
+   `algorithm_version: deterministic-v2`.
 
 The engine never removes a required activity silently. Activities that cannot be placed are
 returned in `unscheduled` with a reason, and required unscheduled activities make the result
@@ -34,8 +34,9 @@ invalid.
 
 ## Known gaps
 
-- Automatic rescheduling preview after editing a duration/time (PRD P1) is not implemented
-  yet; users can regenerate a schedule or edit activities manually.
+- Delay rescheduling is available in the Automation tab. It preserves started/fixed
+  activities, keeps valid future activities from moving earlier, and shows a before/after
+  preview. Duration edits remain explicit activity edits followed by schedule review.
 - The engine schedules non-fixed activities sequentially rather than overlapping independent
   activities in parallel, matching the simple first release approach.
 - Timezone-aware UI formatting is supported, while engine timestamps operate on absolute UTC

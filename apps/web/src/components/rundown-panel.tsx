@@ -1,5 +1,5 @@
 'use client';
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import type { Activity, Page } from '@wedding/api-contracts';
 import { ArrowDown, ArrowUp, CheckCircle2, Copy, GripVertical, Pencil, Play, Printer, RotateCcw, SkipForward, Trash2 } from 'lucide-react';
 import { api, message } from '../lib/client-api';
@@ -29,6 +29,7 @@ function ActivityForm({ eventId, activity, activities, nextOrder, onSaved, onCan
   eventId: string; activity: Activity | null; activities: Activity[]; nextOrder: number; onSaved: () => void; onCancel: () => void;
 }) {
   const prefix = useId();
+  const {data:team}=useApi<{user_id:string;display_name:string}[]>(`events/${eventId}/members?limit=100`);
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError('');
@@ -49,6 +50,9 @@ function ActivityForm({ eventId, activity, activities, nextOrder, onSaved, onCan
       notes: String(form.get('notes') ?? '').trim(),
       resources: String(form.get('resources') ?? '').split(',').map(item => item.trim()).filter(Boolean),
       dependencies: form.getAll('dependencies').map(String),
+      pic_user_id:form.get('pic_user_id')||null,
+      vendor_user_id:form.get('vendor_user_id')||null,
+      client_visible:form.has('client_visible'),
       ...(activity ? {} : { sort_order: nextOrder }),
       ...(fixedStart ? { starts_at: fixedStart } : {}),
     };
@@ -67,9 +71,11 @@ function ActivityForm({ eventId, activity, activities, nextOrder, onSaved, onCan
     <Input id={`${prefix}-transition`} name="transition_minutes" label="Waktu Perpindahan (menit)" type="number" min={0} max={240} defaultValue={activity?.transition_minutes ?? 0}/>
     <Input id={`${prefix}-pic`} name="pic" label="PIC" maxLength={100} defaultValue={activity?.pic ?? ''} placeholder="Penanggung jawab"/>
     <Input id={`${prefix}-vendor`} name="vendor" label="Vendor" maxLength={100} defaultValue={activity?.vendor ?? ''}/>
+    {(['pic_user_id','vendor_user_id'] as const).map(name=><label key={name} className="space-y-1.5 text-sm"><span>{name==='pic_user_id'?'Akun Penanggung Jawab':'Akun Vendor'}</span><select name={name} defaultValue={activity?.[name]??''} className="w-full rounded-md border border-border bg-surface px-3 py-2.5"><option value="">Belum ditentukan</option>{team?.map(member=><option key={member.user_id} value={member.user_id}>{member.display_name||member.user_id}</option>)}</select></label>)}
     <Input id={`${prefix}-location`} name="location" label="Lokasi" maxLength={250} defaultValue={activity?.location ?? ''}/>
     <Input id={`${prefix}-resources`} name="resources" label="Resource (pisahkan dengan koma)" maxLength={500} defaultValue={activity?.resources.join(', ') ?? ''} placeholder="sound_system, panggung"/>
     <label className="flex items-center gap-2 text-sm sm:col-span-2"><input name="required" type="checkbox" defaultChecked={activity ? activity.required : true} className="size-4"/>Kegiatan wajib (tidak boleh dihapus otomatis oleh penjadwalan)</label>
+    <label className="flex items-center gap-2 text-sm sm:col-span-2"><input name="client_visible" type="checkbox" defaultChecked={activity?.client_visible??false} className="size-4"/>Bagikan kegiatan ini kepada Client</label>
     <fieldset className="space-y-2 sm:col-span-2"><legend className="text-sm font-medium">Dependency (kegiatan yang harus selesai sebelumnya)</legend>
       {activities.filter(other => other.id !== activity?.id).length === 0 ? <p className="text-sm text-muted">Belum ada kegiatan lain yang dapat dijadikan prasyarat.</p>
         : <div className="grid max-h-36 gap-2 overflow-y-auto rounded-md border border-border p-3 sm:grid-cols-2">{activities.filter(other => other.id !== activity?.id).map(other =>
@@ -82,6 +88,7 @@ function ActivityForm({ eventId, activity, activities, nextOrder, onSaved, onCan
 
 export function RundownPanel({ eventId, eventName, eventDate, timezone, canWrite }: { eventId: string; eventName: string; eventDate: string; timezone: string; canWrite: boolean }) {
   const { data, error: loadError, reload } = useApi<Page<Activity>>(`events/${eventId}/rundowns?limit=100`);
+  useEffect(()=>{const interval=setInterval(reload,15_000);return()=>clearInterval(interval);},[reload]);
   const [formOpen, setFormOpen] = useState(false), [edit, setEdit] = useState<Activity | null>(null);
   const [busy, setBusy] = useState(false), [error, setError] = useState(''), [success, setSuccess] = useState(''), [dragId, setDragId] = useState<string | null>(null);
   const activities = data?.items ?? [];

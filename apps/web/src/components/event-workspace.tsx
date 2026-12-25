@@ -10,11 +10,12 @@ import { Notice } from './ui/notice';
 import { EventForm } from './event-form';
 import { RundownPanel } from './rundown-panel';
 import { SchedulePanel } from './schedule-panel';
+import { AutomationPanel } from './automation-panel';
 import { ActivityLogsPanel, BudgetPanel, GuestsPanel, SessionsPanel, TasksPanel, TeamPanel, VendorsPanel } from './operations-panels';
 
-type Tab = 'overview' | 'rundown' | 'schedule' | 'tasks' | 'budget' | 'vendors' | 'guests' | 'team' | 'activity';
+type Tab = 'overview' | 'rundown' | 'schedule' | 'automation' | 'tasks' | 'budget' | 'vendors' | 'guests' | 'team' | 'activity';
 const tabs: [Tab, string][] = [
-  ['overview', 'Ringkasan'], ['rundown', 'Rundown'], ['schedule', 'Penjadwalan'], ['tasks', 'Tugas'], ['budget', 'Anggaran'],
+  ['overview', 'Ringkasan'], ['rundown', 'Rundown'], ['schedule', 'Penjadwalan'], ['automation', 'Automation'], ['tasks', 'Tugas'], ['budget', 'Anggaran'],
   ['vendors', 'Vendor'], ['guests', 'Tamu'], ['team', 'Tim'], ['activity', 'Aktivitas'],
 ];
 
@@ -75,6 +76,7 @@ export function EventWorkspace() {
       </div>}
       {tab === 'rundown' && <RundownPanel eventId={id} eventName={event.name} eventDate={event.starts_at} timezone={event.timezone} canWrite={permissions.write}/>}
       {tab === 'schedule' && <SchedulePanel eventId={id} eventStart={event.starts_at} eventEnd={event.ends_at} timezone={event.timezone} canWrite={permissions.write} canManage={permissions.manage}/>}
+      {tab === 'automation' && <AutomationPanel eventId={id} canWrite={permissions.write} canManage={permissions.manage} onChange={reload}/>}
       {tab === 'tasks' && <TasksPanel eventId={id} canWrite={permissions.write}/>}
       {tab === 'budget' && <BudgetPanel eventId={id} allowed={permissions.finance}/>}
       {tab === 'vendors' && <VendorsPanel eventId={id} allowed={permissions.contacts}/>}

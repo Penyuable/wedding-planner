@@ -15,9 +15,19 @@ Web and API implementation for:
 - Tasks with checklists, budgets and expenses with summary, vendors, and guests.
 - Calendar with events, task deadlines, and payment deadlines.
 - In-app notifications with mark-as-read.
+- Automation: preparation-template preview/approval, timezone-aware task deadlines,
+  idempotent task creation, delay-rescheduling previews with before/after comparisons,
+  and database task reminders when `pg_cron` is configured.
 - Responsive Indonesian UI copy following the PRD design tokens.
 
-Flutter Android, realtime synchronization, full automatic rescheduling preview, document uploads, and Supabase Storage are **not implemented yet**.
+Flutter Android, realtime synchronization, document uploads, and Supabase Storage are **not implemented yet**.
+
+Automation adds migrations `006`–`008` after the existing `005_duplicate_event` migration.
+They are additive: no table/data drops. Audit the hosted schema and migration history,
+then apply these migrations through the normal migration process. Do not run the fresh
+bootstrap script to upgrade an existing database. Reminders run every 15 minutes only
+if `pg_cron` is already installed; otherwise the UI reports that reminders are inactive.
+See [docs/AUTOMATION.md](docs/AUTOMATION.md) for activation and limitations.
 
 Migrations `001` through `005` are included and verified with an embedded PostgreSQL test. For a hosted project whose `public` schema predates these migrations, `supabase/bootstrap-fresh.sql` drops and recreates the `public` schema (preserving `auth.users` accounts), applies migrations `001`–`005`, and reloads the PostgREST schema cache. **It deletes existing `public` data**, so review it and take a backup before applying to any database with data that must be kept.
 
@@ -85,6 +95,6 @@ delivery, shared rate limiting for multiple API replicas, and trusted proxy conf
 
 ## Next work
 
-Phase 6/7 items from the PRD: automatic reschedule preview, document management,
+Phase 6/7 items from the PRD: document management,
 realtime updates, push notifications, and the Flutter Android client. See `docs/ARCHITECTURE.md`
 for remaining constraints and known requirement gaps.

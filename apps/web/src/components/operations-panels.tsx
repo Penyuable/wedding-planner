@@ -9,6 +9,7 @@ import { Input } from './ui/input';
 import { Notice } from './ui/notice';
 import { Select } from './ui/select';
 import { ResourcePanel, type Field } from './resource-panel';
+import { useAuth } from './auth-provider';
 
 interface ChecklistRecord { id: string; task_id: string; title: string; completed: boolean }
 
@@ -62,8 +63,18 @@ function TaskChecklist({ eventId, tasks, canWrite }: { eventId: string; tasks: T
 
 export function TasksPanel({ eventId, canWrite }: { eventId: string; canWrite: boolean }) {
   const { data: tasks, reload: reloadTasks } = useApi<Page<TaskRecord>>(`events/${eventId}/tasks?limit=100`);
+  const {data:team}=useApi<EventMember[]>(`events/${eventId}/members?limit=100`);
+  const {session}=useAuth();const [version,setVersion]=useState(0),[statusError,setStatusError]=useState('');
+  const fields:Field[]=[...taskFields,{name:'assignee_id',label:'Akun Penerima Tugas',type:'select',options:team?.map(member=>({value:member.user_id,label:member.display_name||member.user_id}))}];
+  async function updateStatus(id:string,status:string){
+    setStatusError('');
+    try{await api(`tasks/${id}`,{method:'PATCH',body:JSON.stringify({status})});setVersion(value=>value+1);reloadTasks();}
+    catch(error){setStatusError(message(error));}
+  }
   return <div className="space-y-7">
-    <ResourcePanel title="Tugas" listPath={`events/${eventId}/tasks`} resource="tasks" fields={taskFields} canWrite={canWrite} onChange={reloadTasks}
+    {statusError&&<Notice title={statusError} tone="error"/>}
+    <ResourcePanel key={version} title="Tugas" listPath={`events/${eventId}/tasks`} resource="tasks" fields={fields} canWrite={canWrite} onChange={reloadTasks}
+      rowActions={!canWrite?row=>row.assignee_id===session?.user.id?<select aria-label={`Status tugas ${row.title}`} value={String(row.status)} onChange={event=>void updateStatus(String(row.id),event.target.value)} className="rounded-md border border-border p-2">{['todo','ongoing','review','completed','cancelled'].map(status=><option key={status} value={status}>{statusLabels[status]}</option>)}</select>:null:undefined}
       columns={[{ name: 'title', label: 'Nama Tugas' }, { name: 'status', label: 'Status', format: 'status' }, { name: 'priority', label: 'Prioritas', format: 'status' }, { name: 'due_at', label: 'Tenggat', format: 'date' }, { name: 'assigned_to', label: 'Penanggung Jawab' }]}/>
     <TaskChecklist eventId={eventId} tasks={tasks?.items ?? []} canWrite={canWrite}/>
   </div>;
@@ -152,8 +163,8 @@ function MemberRow({ eventId, member, canManage, onChanged }: { eventId: string;
     catch (error) { setError(message(error)); } finally { setBusy(false); }
   }
   return <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-    <span className="break-all font-mono text-xs">{member.user_id}</span>
-    {canManage ? <div className="flex flex-wrap items-center gap-2">
+    <span className="break-all text-sm">{member.display_name||member.user_id}</span>
+    {canManage&&member.role!=='owner' ? <div className="flex flex-wrap items-center gap-2">
       {error && <span className="text-xs text-danger">{error}</span>}
       <select aria-label="Peran anggota" value={role} onChange={event => setRole(event.target.value)} className="rounded-md border border-border bg-surface px-2 py-1.5 text-sm">{eventRoles.map(value => <option key={value} value={value}>{statusLabels[value]}</option>)}</select>
       <button type="button" disabled={busy || role === member.role} onClick={() => void save()} className="rounded-md border border-border px-2.5 py-1.5 text-sm hover:bg-background disabled:opacity-40">{busy ? 'Menyimpan…' : 'Simpan Peran'}</button>
@@ -184,7 +195,7 @@ export function TeamPanel({ eventId, organizationId, canManage }: { eventId: str
       <Input id="event-invite-email" label="Email Anggota" type="email" required maxLength={254} value={email} onChange={event => setEmail(event.target.value)} placeholder="email@contoh.com"/>
       <Select id="event-invite-role" label="Peran" value={role} onChange={event => setRole(event.target.value)}>{eventRoles.map(value => <option key={value} value={value}>{statusLabels[value]}</option>)}</Select>
       <Button disabled={busy}>{busy ? 'Mengirim…' : 'Kirim Undangan'}</Button>
-      <p className="text-xs text-muted sm:col-span-3">Pengiriman undangan acara saat ini memerlukan peran pemilik organisasi.</p>
+      <p className="text-xs text-muted sm:col-span-3">Undangan tersedia di akun penerima. Hanya Event Manager atau pemilik organisasi dapat mengundang anggota acara.</p>
     </form> : <Notice title="Mode lihat saja.">Hanya Event Manager atau pemilik organisasi yang dapat mengubah anggota dan mengirim undangan.</Notice>}
     <section className="space-y-2"><h3 className="text-base font-semibold">Undangan Tertunda</h3>
       {!pending.length ? <p className="text-sm text-muted">Tidak ada undangan tertunda untuk acara ini.</p>

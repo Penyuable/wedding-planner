@@ -124,5 +124,5 @@ test('cyclic dependencies are reported and empty activity lists return a valid e
   assert.ok(cyclic.unscheduled.every(entry => entry.reason === 'Dependency membentuk siklus.'));
 
   const empty = generateSchedule({ starts_at: start, ends_at: end, activities: [] });
-  assert.deepEqual(empty, { algorithm_version: 'deterministic-v1', items: [], conflicts: [], warnings: [], unscheduled: [], valid: true, total_minutes: 0 });
+  assert.deepEqual(empty, { algorithm_version: 'deterministic-v2', items: [], conflicts: [], warnings: [], unscheduled: [], valid: true, total_minutes: 0 });
 });

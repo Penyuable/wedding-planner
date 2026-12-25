@@ -54,7 +54,7 @@ export class EventsController {
   @Get(':id/members')
   async members(@Req() request: AuthRequest, @Param('id', ParseUUIDPipe) id: string, @Query() query: PaginationDto) {
     await requireEvent(request.db, id);
-    return dbResult(await request.db.from('event_members').select('user_id,role').eq('event_id', id).range(...pageRange(query)));
+    return dbResult(await request.db.rpc('event_team',{eid:id}).range(...pageRange(query)));
   }
   @Patch(':id/members')
   async member(@Req() request: AuthRequest, @Param('id', ParseUUIDPipe) id: string, @Body() body: MemberDto) {

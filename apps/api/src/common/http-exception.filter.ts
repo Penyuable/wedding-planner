@@ -1,6 +1,7 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import type { ApiErrorResponse } from '@wedding/api-contracts';
+import { DatabaseSchemaNotReadyException } from './database-schema.exception';
 
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
@@ -16,6 +17,8 @@ export class HttpExceptionFilter implements ExceptionFilter {
     if (status < 500) {
       message = typeof body === 'string' ? body :
         (body && typeof body === 'object' && 'message' in body ? body.message as string | string[] : 'Permintaan tidak dapat diproses.');
+    } else if (exception instanceof DatabaseSchemaNotReadyException) {
+      message = exception.message;
     } else if (status === 503) {
       message = 'Layanan sementara tidak tersedia. Silakan coba lagi.';
     }
@@ -25,7 +28,7 @@ export class HttpExceptionFilter implements ExceptionFilter {
       this.logger.error({ requestId: response.locals.requestId, method: request.method, path: request.path, status });
     }
     const payload: ApiErrorResponse = {
-      statusCode: status, code: `HTTP_${status}`, message,
+      statusCode: status, code: exception instanceof DatabaseSchemaNotReadyException ? exception.code : `HTTP_${status}`, message,
       requestId: response.locals.requestId as string, timestamp: new Date().toISOString(),
     };
     response.status(status).json(payload);

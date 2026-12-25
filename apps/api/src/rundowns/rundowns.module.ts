@@ -1,3 +1,4 @@
 import { Module } from '@nestjs/common';
 import { RundownsController } from './rundowns.controller';
-@Module({controllers:[RundownsController]}) export class RundownsModule {}
+import { AutomationController } from '../scheduling/automation.controller';
+@Module({controllers:[RundownsController,AutomationController]}) export class RundownsModule {}

@@ -45,7 +45,7 @@ Successful responses return resource objects, lists, or the shapes noted below. 
 | PATCH | `/events/:id` | Requires `manage`; organization cannot change |
 | DELETE | `/events/:id` | Archives the event; requires `manage` |
 | POST | `/events/:id/duplicate` | Organization owner duplicates planning structure; returns new draft event |
-| GET | `/events/:id/members` | Array of `{ user_id, role }` |
+| GET | `/events/:id/members` | Scoped team array `{ user_id, display_name, role }`; includes organization owners for internal users |
 | PATCH | `/events/:id/members` | `manage`; updates role for an existing member |
 
 Event duplication copies event details and the rundown structure unscheduled (times, fixed
@@ -70,6 +70,20 @@ RSVP reset to `pending`. Expenses, activity logs, and notifications are not copi
 
 Scheduling never applies or publishes automatically. Generation stores `result` with
 `items`, `conflicts`, `warnings`, `unscheduled`, `valid`, `total_minutes`, and `algorithm_version`.
+
+## Automation
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/automation/status` | Authenticated; reports whether database reminders are scheduled |
+| POST | `/events/:id/automation/preparation/preview` | `write`; body `{ template: "wedding" or "general" }`; returns event revision, tasks, existing/overdue flags, warnings |
+| POST | `/events/:id/automation/preparation/apply` | `write`; body `{ template, expected_revision }`; inserts missing tasks atomically and preserves existing tasks |
+| POST | `/events/:id/schedule/reschedule` | `write`; body `{ not_before, availability? }`; stores a preview including `changes` with before/after times and minute shifts |
+
+Rescheduling reuses the last applied availability configuration by default. Approval
+uses the existing `/schedule/generations/:id/apply` endpoint. Task deadlines use the
+event timezone. New tasks are assigned to the approving caller. Existing tasks are
+not overwritten, including when a template is applied repeatedly.
 
 ## Operations
 

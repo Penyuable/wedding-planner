@@ -1,12 +1,13 @@
 import type { Activity, ScheduleItem, ScheduleResult } from '@wedding/api-contracts';
 
 export interface Availability { resource: string; starts_at: string; ends_at: string }
-export interface ScheduleInput { starts_at: string; ends_at: string; activities: Activity[]; availability?: Availability[] }
+export interface ScheduleInput { starts_at: string; ends_at: string; activities: Activity[]; availability?: Availability[]; not_before?: string; preserve_existing?: boolean }
 const minute = 60_000;
 const timestamp = (value: string) => Date.parse(value);
 const key = (value: string) => value.trim().toLocaleLowerCase('en-US');
 export function activityResources(activity: Activity): string[] {
-  return [...activity.resources.map(key), ...(activity.pic ? [`pic:${key(activity.pic)}`] : []), ...(activity.vendor ? [`vendor:${key(activity.vendor)}`] : [])];
+  return [...activity.resources.map(key), ...(activity.pic ? [`pic:${key(activity.pic)}`] : []), ...(activity.vendor ? [`vendor:${key(activity.vendor)}`] : []),
+    ...[activity.pic_user_id,activity.vendor_user_id].filter((id):id is string=>!!id).map(id=>`user:${id}`)];
 }
 const compare = (a: Activity, b: Activity) => Number(b.required) - Number(a.required) || b.priority - a.priority || a.sort_order - b.sort_order || a.id.localeCompare(b.id);
 
@@ -43,9 +44,16 @@ export function validateSchedule(input: ScheduleInput, items: ScheduleItem[]): s
 }
 
 export function generateSchedule(input: ScheduleInput): ScheduleResult {
-  const result: ScheduleResult = { algorithm_version: 'deterministic-v1', items: [], conflicts: [], warnings: [], unscheduled: [], valid: false, total_minutes: 0 };
+  input={...input,activities:input.activities.map(activity=>
+    ['ongoing','completed'].includes(activity.status)&&activity.starts_at ? {...activity,fixed_start:activity.starts_at} : activity)};
+  const result: ScheduleResult = { algorithm_version: 'deterministic-v2', items: [], conflicts: [], warnings: [], unscheduled: [], valid: false, total_minutes: 0 };
   const start = timestamp(input.starts_at), end = timestamp(input.ends_at);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) { result.conflicts.push('Batas waktu acara tidak valid.'); return result; }
+  const notBefore = input.not_before ? timestamp(input.not_before) : start;
+  if (!Number.isFinite(notBefore)) { result.conflicts.push('Batas waktu penyesuaian tidak valid.'); return result; }
+  if ((input.availability ?? []).some(window => !Number.isFinite(timestamp(window.starts_at)) || !Number.isFinite(timestamp(window.ends_at)) || timestamp(window.ends_at) <= timestamp(window.starts_at))) {
+    result.conflicts.push('Rentang ketersediaan resource tidak valid.'); return result;
+  }
   const byId = new Map(input.activities.map((activity) => [activity.id, activity]));
   if (byId.size !== input.activities.length) { result.conflicts.push('ID kegiatan harus unik.'); return result; }
   const pending = new Map(byId), sorted: Activity[] = [];
@@ -72,7 +80,8 @@ export function generateSchedule(input: ScheduleInput): ScheduleResult {
   for (const activity of sorted.filter((activity) => !activity.fixed_start && !invalid.has(activity.id))) {
     const dependencies = activity.dependencies.map((id) => result.items.find((item) => item.activity_id === id));
     if (dependencies.some((dependency) => !dependency)) { fail(activity, 'Kegiatan prasyarat belum terjadwal.'); continue; }
-    let cursor = Math.max(start, ...dependencies.map((dependency) => timestamp(dependency!.ends_at) + (byId.get(dependency!.activity_id)!.buffer_minutes + byId.get(dependency!.activity_id)!.transition_minutes) * minute));
+    let cursor = Math.max(start, notBefore, input.preserve_existing&&activity.starts_at?timestamp(activity.starts_at):start,
+      ...dependencies.map((dependency) => timestamp(dependency!.ends_at) + (byId.get(dependency!.activity_id)!.buffer_minutes + byId.get(dependency!.activity_id)!.transition_minutes) * minute));
     const duration = activity.duration_minutes * minute;
     const resources = activityResources(activity);
     let placed = false;
