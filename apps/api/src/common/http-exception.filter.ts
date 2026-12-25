@@ -19,7 +19,9 @@ export class HttpExceptionFilter implements ExceptionFilter {
     } else if (status === 503) {
       message = 'Layanan sementara tidak tersedia. Silakan coba lagi.';
     }
-    if (status >= 500) {
+    if (status === 403) {
+      this.logger.warn({ requestId: response.locals.requestId, method: request.method, path: request.path, status, message });
+    } else if (status >= 500) {
       this.logger.error({ requestId: response.locals.requestId, method: request.method, path: request.path, status });
     }
     const payload: ApiErrorResponse = {

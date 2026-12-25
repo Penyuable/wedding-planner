@@ -6,7 +6,10 @@ const logger = new Logger('Database');
 export function dbResult<T>(result: { data: unknown; error: PostgrestError | null }): T {
   if (result.error) {
     const code = result.error.code ?? '';
-    if (code === '42501') throw new ForbiddenException('Anda tidak memiliki izin untuk tindakan ini.');
+    if (code === '42501') {
+      logger.warn({ code, message: result.error.message, details: result.error.details, hint: result.error.hint });
+      throw new ForbiddenException('Anda tidak memiliki izin untuk tindakan ini.');
+    }
     if (code === '23505' || code === '40001') throw new ConflictException('Data telah berubah atau sudah tersedia. Muat ulang dan coba lagi.');
     if (code === 'PGRST116' || code === 'P0002') throw new NotFoundException('Data tidak ditemukan.');
     if (code.startsWith('22') || code.startsWith('23') || code === 'P0001') throw new BadRequestException('Data tidak sesuai aturan. Periksa waktu, relasi, dan nilai yang dimasukkan.');
