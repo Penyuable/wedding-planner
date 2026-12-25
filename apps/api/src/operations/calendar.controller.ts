@@ -12,6 +12,7 @@ export class CalendarController {
     if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from || to - from > 400 * 86_400_000) {
       throw new BadRequestException('Rentang kalender tidak valid.');
     }
+    
     const fromIso = new Date(from).toISOString(), toIso = new Date(to).toISOString();
     const [events, tasks, expenses] = await Promise.all([
       request.db.from('events').select('id,name,starts_at,ends_at,status,venue').neq('status', 'archived')
