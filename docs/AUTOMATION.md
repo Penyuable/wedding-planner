@@ -45,6 +45,26 @@ the migration process. Notifications currently use the in-app channel only.
 
 ## Database deployment
 
+### Activating inactive periodic reminders
+
+When Automation works but periodic reminders are inactive, run
+[../supabase/enable-task-reminders.sql](../supabase/enable-task-reminders.sql) in the
+existing project's SQL Editor using the `postgres` administrator role. This enables
+`pg_cron`, creates the app's 15-minute job if missing, or resumes an existing matching
+job. Rerunning does not create another matching job. A conflicting command/owner is
+rejected for review, and no event/task data is deleted. It requires the automation
+upgrade to have been applied already.
+
+After SQL succeeds, verify the returned row has `active=true` and
+`schedule=*/15 * * * *`, then choose “Periksa Status” in the Automation tab. An active
+schedule does not prove delivery: inspect the job's History after its next run. Only
+assigned, unfinished tasks due within 24 hours or already overdue produce reminders.
+
+The isolated activation test uses a cron API fixture; real extension installation and
+delivery must be verified on Supabase. See the official
+[Cron install](https://supabase.com/docs/guides/cron/install) and
+[job activation/history](https://supabase.com/docs/guides/cron/quickstart) instructions.
+
 Inspect existing hosted schema, policies, and migration history before applying
 `006_automation`, `007_access_hardening`, and `008_schedule_integrity`. These migrations
 do not delete existing records. New validation rejects inconsistent schedule edits;
