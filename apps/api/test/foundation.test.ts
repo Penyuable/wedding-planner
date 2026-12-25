@@ -80,7 +80,7 @@ test('API serves health/OpenAPI, enforces DTO validation, CORS, error sanitizati
     assert.equal(docs.status, 200);
     assert.ok((await docs.json() as { paths: Record<string, unknown> }).paths['/api/v1/health']);
     let status = 200;
-    for (let index = 0; index < 61; index++) status = (await fetch(`${base}/api/v1/health`)).status;
+    for (let index = 0; index < 121; index++) status = (await fetch(`${base}/api/v1/health`)).status;
     assert.equal(status, 429);
   } finally { await app.close(); }
 });

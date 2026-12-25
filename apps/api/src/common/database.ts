@@ -1,0 +1,20 @@
+import { BadRequestException, ConflictException, ForbiddenException, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import type { PostgrestError, SupabaseClient } from '@supabase/supabase-js';
+
+export function dbResult<T>(result: { data: unknown; error: PostgrestError | null }): T {
+  if (result.error) {
+    const code = result.error.code;
+    if (code === '42501') throw new ForbiddenException('Anda tidak memiliki izin untuk tindakan ini.');
+    if (code === '23505' || code === '40001') throw new ConflictException('Data telah berubah atau sudah tersedia. Muat ulang dan coba lagi.');
+    if (code === 'PGRST116') throw new NotFoundException('Data tidak ditemukan.');
+    if (code.startsWith('22') || code.startsWith('23') || code === 'P0001') throw new BadRequestException('Data tidak sesuai aturan. Periksa waktu, relasi, dan nilai yang dimasukkan.');
+    throw new ServiceUnavailableException('Database belum dapat digunakan.');
+  }
+  return result.data as T;
+}
+
+export async function requireEvent(db: SupabaseClient, eventId: string, permission: 'read' | 'write' | 'manage' | 'finance' | 'contacts' = 'read'): Promise<void> {
+  const permissions = dbResult<Record<string, boolean>>(await db.rpc('event_permissions', { eid: eventId }));
+  if (!permissions?.read) throw new NotFoundException('Acara tidak ditemukan.');
+  if (!permissions[permission]) throw new ForbiddenException('Anda tidak memiliki izin untuk tindakan ini.');
+}
