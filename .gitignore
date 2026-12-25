@@ -1,0 +1,17 @@
+node_modules/
+.npm-cache/
+.next/
+dist/
+coverage/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+.DS_Store
+*.log
+supabase/.temp/
+.dart_tool/
+build/
