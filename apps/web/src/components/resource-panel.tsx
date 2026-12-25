@@ -28,7 +28,7 @@ export function ResourcePanel({title,listPath,resource,fields,columns,canWrite,o
       if(field.type==='checkbox')body[field.name]=form.has(field.name);
       else if(field.type==='multiselect')body[field.name]=form.getAll(field.name);
       else if(field.type==='list')body[field.name]=value.split(',').map(value=>value.trim()).filter(Boolean);
-      else if(field.type==='number'){if(value)body[field.name]=Number(value);}
+      else if(field.type==='number'){if(value!=='')body[field.name]=Number(value);}
       else if(field.type==='datetime-local')body[field.name]=value?new Date(value).toISOString():null;
       else if(value||!field.name.endsWith('_id'))body[field.name]=value;
       else body[field.name]=null;

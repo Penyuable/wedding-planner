@@ -8,5 +8,6 @@ import { GuestsController } from './guests.controller';
 import { SessionsController } from './sessions.controller';
 import { ChecklistsController } from './checklists.controller';
 import { OverviewController } from './overview.controller';
-@Module({providers:[OperationsService],controllers:[TasksController,BudgetsController,ExpensesController,VendorsController,GuestsController,SessionsController,ChecklistsController,OverviewController]})
+import { CalendarController } from './calendar.controller';
+@Module({providers:[OperationsService],controllers:[TasksController,BudgetsController,ExpensesController,VendorsController,GuestsController,SessionsController,ChecklistsController,OverviewController,CalendarController]})
 export class OperationsModule {}

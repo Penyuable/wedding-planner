@@ -24,7 +24,7 @@ export function EventForm({event,onSaved}:{event?:EventRecord;onSaved?:()=>void}
     {(error||orgError)&&<div className="sm:col-span-2"><Notice title={error||orgError} tone="error"/></div>}
     {!event&&<Select id="event-org" name="organization_id" label="Organisasi" required><option value="">Pilih organisasi</option>{organizations?.items.map(org=><option key={org.id} value={org.id}>{org.name}</option>)}</Select>}
     <Input id="event-name" name="name" label="Nama Acara" required minLength={2} maxLength={150} defaultValue={event?.name}/>
-    <Select id="event-category" name="category" label="Jenis Acara" defaultValue={event?.category??'Wedding'}>{['Wedding','Engagement','Birthday','Corporate Event','Gathering','Seminar','Other'].map(value=><option key={value}>{value}</option>)}</Select>
+    <Select id="event-category" name="category" label="Jenis Acara" defaultValue={event?.category??'Wedding'}>{['Wedding','Engagement','Birthday','Corporate Event','Concert','Gathering','Seminar','Exhibition','Other'].map(value=><option key={value}>{value}</option>)}</Select>
     <Select id="event-status" name="status" label="Status" defaultValue={event?.status??'draft'}>{['draft','planning','ready','ongoing','completed','cancelled','archived'].map(value=><option key={value} value={value}>{statusLabels[value]}</option>)}</Select>
     <Input id="event-start" name="starts_at" label="Waktu Mulai" type="datetime-local" required defaultValue={localDate(event?.starts_at)}/>
     <Input id="event-end" name="ends_at" label="Waktu Selesai" type="datetime-local" required defaultValue={localDate(event?.ends_at)}/>

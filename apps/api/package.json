@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "node --env-file=.env --watch --watch-path=src dev.cjs",
+    "dev": "node --env-file=.env dev.cjs",
     "build": "tsc -p tsconfig.build.json",
     "start": "node --env-file=.env dist/main.js",
     "typecheck": "tsc --noEmit",

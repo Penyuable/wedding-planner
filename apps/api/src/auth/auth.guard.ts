@@ -5,7 +5,7 @@ import { SupabaseService } from '../supabase/supabase.service';
 
 export interface AuthRequest extends Request { user: User; db: SupabaseClient; token: string }
 
-@Injectable()
+@Injectable() 
 export class AuthGuard implements CanActivate {
   constructor(private readonly supabase: SupabaseService) {}
   async canActivate(context: ExecutionContext): Promise<boolean> {

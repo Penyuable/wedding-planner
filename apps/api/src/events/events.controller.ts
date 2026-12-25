@@ -36,6 +36,11 @@ export class EventsController {
     this.validateTime(body.starts_at ?? event.starts_at, body.ends_at ?? event.ends_at);
     return dbResult(await request.db.from('events').update(body).eq('id', id).select('*').single());
   }
+  @Post(':id/duplicate')
+  async duplicate(@Req() request: AuthRequest, @Param('id', ParseUUIDPipe) id: string) {
+    const copyId = dbResult<string>(await request.db.rpc('duplicate_event', { source_id: id }));
+    return dbResult(await request.db.from('events').select('*').eq('id', copyId).single());
+  }
   @Delete(':id')
   async archive(@Req() request: AuthRequest, @Param('id', ParseUUIDPipe) id: string) {
     await requireEvent(request.db, id, 'manage');

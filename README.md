@@ -4,11 +4,22 @@ Setiap Acara, Terencana dengan Lebih Baik.
 
 ## Current scope
 
-Phase 0 foundation: Next.js App Router web, NestJS modular API, shared TypeScript
-contracts, Supabase client factory, configuration validation, health checks, and a
-local profiles migration with RLS tests. Authentication, organizations, event data,
-scheduling, and Flutter are **not implemented**. No migration has been applied to the
-hosted project by this implementation.
+Web and API implementation for:
+
+- Supabase Auth flows: register, login, email callback, password recovery, profile, password change.
+- Organizations, members, invitations, and invitation acceptance.
+- Dashboard with event search, pagination, and overview counters.
+- Event workspace: event editing, duplication, archiving, sessions, members, and activity history.
+- Rundown builder: activity CRUD, duplication, dependency picker, drag/arrow reorder, live status controls, and print/PDF layout.
+- Smart schedule generation: deterministic preview, conflicts, unscheduled reasons, optional resource availability windows, validation, and explicit apply approval.
+- Tasks with checklists, budgets and expenses with summary, vendors, and guests.
+- Calendar with events, task deadlines, and payment deadlines.
+- In-app notifications with mark-as-read.
+- Responsive Indonesian UI copy following the PRD design tokens.
+
+Flutter Android, realtime synchronization, full automatic rescheduling preview, document uploads, and Supabase Storage are **not implemented yet**.
+
+Migrations `001` through `005` are included. They have been verified with an embedded PostgreSQL test, but have **not** been applied to the hosted Supabase project by this implementation. Inspect/reconcile the hosted schema and use the team migration process before deployment.
 
 ## Requirements and setup
 
@@ -23,7 +34,7 @@ Copy-Item apps/web/.env.example apps/web/.env.local
 ```
 
 Populate `apps/api/.env` with the existing project's URL and **publishable** key.
-Populate the matching public values in `apps/web/.env.local` for Phase 1. No secret or
+Populate the matching public values in `apps/web/.env.local`. No secret or
 service-role key is needed. Environment templates intentionally contain no credentials.
 Use separate environment files/secrets for development, staging, and production.
 
@@ -47,15 +58,15 @@ npm.cmd run start --workspace=@wedding/api
 npm.cmd run start --workspace=@wedding/web
 ```
 
-`test` compiles API tests and runs HTTP integration tests plus a real, embedded
-PostgreSQL migration/RLS test using PGlite. The test's auth schema and identities are
-isolated fixtures, never production records. This does not replace testing against
-a dedicated Supabase staging database.
+`test` compiles API tests, runs HTTP integration and scheduling-engine tests, then runs
+real embedded PostgreSQL migration/RLS tests using PGlite. The test's auth schema and
+identities are isolated fixtures, never production records. This does not replace
+testing against a dedicated Supabase staging database.
 
 ## Layout
 
-- `apps/web`: presentation and server-side API communication.
-- `apps/api`: REST API and backend integrations. Domain modules are added as implemented.
+- `apps/web`: Next.js App Router pages and components.
+- `apps/api`: NestJS REST API modules (`auth`, `organizations`, `events`, `rundowns`, `scheduling`, `operations`).
 - `apps/mobile`: mobile implementation scope; no Flutter application yet.
 - `packages/api-contracts`: shared response types, imported as types only.
 - `supabase/migrations`: versioned SQL; see `docs/ERD.md` before applying.
@@ -65,20 +76,15 @@ a dedicated Supabase staging database.
 
 ## Security boundaries
 
-Only public health checks exist in Phase 0. No business or user data routes exist.
-Authentication guards, organization/event authorization, invitation flows, and profile
-provisioning must be implemented and tested in Phase 1 before exposing protected data.
-The Supabase client factory uses caller-scoped access tokens and publishable keys;
-it never bypasses RLS. Do not share a mutable Supabase session across users.
-
-The readiness endpoint verifies **Supabase Auth connectivity only**, not database
-schema, grants, RLS, or production readiness. Logs/errors never return upstream bodies
-or credentials. Global rate limiting is in-process; multiple API replicas will need
-a shared limiter before production. Configure a trusted proxy deliberately before
-deploying behind one. Swagger is disabled in production.
+Authentication uses Supabase access tokens. The API guard validates every token and
+uses the caller-scoped Supabase client, so RLS is enforced; it never uses a service-role
+key. Event permissions (`read`, `write`, `manage`, `finance`, `contacts`) are checked
+on the backend before operations. Duplicating an event is limited to organization
+owners. Rounding out production readiness still needs backup, monitoring, email
+delivery, shared rate limiting for multiple API replicas, and trusted proxy config.
 
 ## Next work
 
-Phase 1: Supabase Auth, email verification, profiles, organizations, memberships,
-invitations, and backend permission enforcement. Later phases follow the supplied
-master prompt. See `docs/ARCHITECTURE.md` for constraints and known requirement gaps.
+Phase 6/7 items from the PRD: automatic reschedule preview, document management,
+realtime updates, push notifications, and the Flutter Android client. See `docs/ARCHITECTURE.md`
+for remaining constraints and known requirement gaps.

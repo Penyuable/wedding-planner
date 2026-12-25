@@ -52,3 +52,7 @@ export class SessionDto {
   @IsISO8601({ strict: true }) ends_at!: string;
 }
 export class UpdateSessionDto extends PartialType(SessionDto) {}
+export class CalendarQueryDto {
+  @IsISO8601({ strict: true }) from!: string;
+  @IsISO8601({ strict: true }) to!: string;
+}

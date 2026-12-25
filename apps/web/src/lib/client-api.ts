@@ -12,8 +12,13 @@ export async function api<T>(path: string, options: RequestInit = {}, anonymous 
   }
   const response = await fetch(`/api/v1/${path}`,{...options,headers,signal:options.signal ?? AbortSignal.timeout(15_000),cache:'no-store'});
   if (!response.ok) {
-    const body: {message?:string|string[]} = await response.json().catch(()=>({}));
-    throw new ApiError(Array.isArray(body.message)?body.message.join(' '):body.message ?? 'Permintaan belum dapat diproses.',response.status);
+    const text = await response.text().catch(()=> '');
+    let body: {message?:string|string[]} = {};
+    try { body = text ? JSON.parse(text) as {message?:string|string[]} : {}; } catch { body = {}; }
+    const fallback = response.status >= 500
+      ? 'Server API belum dapat dihubungi. Pastikan backend berjalan lalu coba lagi.'
+      : 'Permintaan belum dapat diproses.';
+    throw new ApiError(Array.isArray(body.message)?body.message.join(' '):body.message ?? fallback,response.status);
   }
   return response.json() as Promise<T>;
 }
