@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { BadRequestException, Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, Req, UseGuards, ForbiddenException } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { EventRecord } from '@wedding/api-contracts';
@@ -21,7 +22,11 @@ export class EventsController {
     this.validateTime(body.starts_at, body.ends_at);
     const owner = dbResult<{ role: string } | null>(await request.db.from('organization_members').select('role').eq('organization_id', body.organization_id).eq('user_id', request.user.id).maybeSingle());
     if (owner?.role !== 'owner') throw new ForbiddenException('Pembuatan acara memerlukan izin pemilik organisasi.');
-    return dbResult(await request.db.from('events').insert(body).select('*').single());
+    // INSERT ... RETURNING cannot evaluate events_read (which checks the new row's
+    // existence through event_access) before the statement finishes, so insert then read.
+    const id = randomUUID();
+    dbResult(await request.db.from('events').insert({ ...body, id }));
+    return dbResult(await request.db.from('events').select('*').eq('id', id).single());
   }
   @Get(':id')
   async detail(@Req() request: AuthRequest, @Param('id', ParseUUIDPipe) id: string) {

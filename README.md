@@ -19,7 +19,7 @@ Web and API implementation for:
 
 Flutter Android, realtime synchronization, full automatic rescheduling preview, document uploads, and Supabase Storage are **not implemented yet**.
 
-Migrations `001` through `005` are included. They have been verified with an embedded PostgreSQL test, but have **not** been applied to the hosted Supabase project by this implementation. Inspect/reconcile the hosted schema and use the team migration process before deployment.
+Migrations `001` through `005` are included and verified with an embedded PostgreSQL test. For a hosted project whose `public` schema predates these migrations, `supabase/bootstrap-fresh.sql` drops and recreates the `public` schema (preserving `auth.users` accounts), applies migrations `001`–`005`, and reloads the PostgREST schema cache. **It deletes existing `public` data**, so review it and take a backup before applying to any database with data that must be kept.
 
 ## Requirements and setup
 
